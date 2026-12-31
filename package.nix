@@ -11,6 +11,7 @@
 , gnugrep
 , gnused
 , libx11
+, libxrandr
 , libnotify
 , p7zip
 , util-linux
@@ -37,15 +38,16 @@ stdenv.mkDerivation {
 
   src = lib.fileset.toSource {
     root = ./.;
-    fileset = lib.fileset.unions [ ./light-from-above ./icon.png ./bars.c ];
+    fileset = lib.fileset.unions [ ./light-from-above ./icon.png ./bars.c ./cover.c ];
   };
 
   nativeBuildInputs = [ makeWrapper copyDesktopItems ];
-  buildInputs = [ libx11 ];
+  buildInputs = [ libx11 libxrandr ];
   dontConfigure = true;
   buildPhase = ''
     runHook preBuild
     $CC -O2 -Wall -Wextra -o bars bars.c -lX11
+    $CC -O2 -Wall -Wextra -o cover cover.c -lX11 -lXrandr
     runHook postBuild
   '';
 
@@ -66,11 +68,12 @@ stdenv.mkDerivation {
     install -Dm755 light-from-above $out/bin/light-from-above
     install -Dm644 icon.png $out/share/icons/hicolor/256x256/apps/light-from-above.png
     install -Dm755 bars $out/libexec/light-from-above/bars
+    install -Dm755 cover $out/libexec/light-from-above/cover
     runHook postInstall
   '';
 
   postFixup = ''
-    wrapProgram $out/bin/light-from-above ${lib.escapeShellArgs wrapperArgs} --set LIGHTFROMABOVE_BARS $out/libexec/light-from-above/bars
+    wrapProgram $out/bin/light-from-above ${lib.escapeShellArgs wrapperArgs} --set LIGHTFROMABOVE_BARS $out/libexec/light-from-above/bars --set LIGHTFROMABOVE_COVER $out/libexec/light-from-above/cover
   '';
 
   meta = {
