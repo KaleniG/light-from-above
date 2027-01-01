@@ -142,15 +142,15 @@ area. On the map, choose where to go and click *Done*. The enemies come by thems
 
 **Full screen or a small window:** the game asks when it starts. To skip the question, right-click
 the game in the app menu, or run `light-from-above play` or `light-from-above window`. The window is
-exactly as large as the game's picture, 640x480 points. Other sizes are not possible, the fields and
-lists of the game would be at the wrong place. The window needs a desktop with Wayland.
+exactly as large as the game's picture, 640x480 points; for another size, put it behind, for example
+`light-from-above window 1280x960`. The window needs a desktop with Wayland.
 
 All commands:
 
 ```
 light-from-above                  start the game; asks whether to use full screen or a window
 light-from-above play             start it in full screen
-light-from-above window           start it in a window
+light-from-above window [SIZE]    start it in a window, 640x480 if you don't say how large
 light-from-above                  play alone, with a server of its own
 light-from-above install [FILE]   set everything up
 light-from-above menu             add the game to the app menu (not needed on NixOS)
@@ -183,7 +183,8 @@ draws the picture of the game above them: you would not see them. `controls/cont
 Windows program, looks where they are, and `controls/holes.c` cuts holes into the picture there.
 That only works in an X server with the shape of the picture. So on a desktop with Wayland, the game
 gets one of its own (`Xwayland`) also in full screen, just as large as the picture, and the desktop
-enlarges all of it. `fit.c` sees to it that it keeps its shape.
+enlarges all of it. `fit.c` sees to it that it keeps its shape. For a larger window, `frame.c` tells
+`Xwayland` to have it enlarged, too.
 
 **The black bars.** White pieces of the game's window can stay beside the picture. `bars.c`, a small
 program, paints them black a few times while the game starts.

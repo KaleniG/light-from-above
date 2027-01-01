@@ -47,7 +47,7 @@ Usage: light-from-above [command]
 
   choose             ask whether to start it in full screen or in a window (default)
   play               start it in full screen
-  window             start it in a window
+  window [SIZE]      start it in a window; SIZE is 640x480 if you don't say
   play               play alone, with a server of its own on this PC (default)
   install [FILE]     set everything up; FILE is "Light from Above.7z",
                      or a folder with the files that are in it
@@ -231,8 +231,22 @@ start_window() { # sets DISPLAY and screen_pid
   exec 7> "$data/screen"
   local kind=-decorate
   if [ -n "${FRAME_PICTURE:-}" ]; then kind=-fullscreen preload="$fit"; fi
+  # The X server is always as large as the picture of the game, and the desktop enlarges the window:
+  # 120 is its size as it is, 60 twice as large. Only what leaves no fractions works.
+  # Without -noreset, it would start over if the first program left before the next one came, and the
+  # black cover with it.
+  local scale=120 more=(-noreset)
+  if [ "$kind" = -decorate ] && [ -n "$preload" ]; then
+    scale=$((120 * 640 / ${window%x*}))
+    if [ "$scale" -lt 30 ]; then scale=30; fi
+    while [ $((640 * 120 % scale + 480 * 120 % scale)) -gt 0 ]; do scale=$((scale + 1)); done
+    window="$((640 * 120 / scale))x$((480 * 120 / scale))" more+=(-hidpi)
+  else
+    window="640x480"
+  fi
   env ${preload:+"LD_PRELOAD=$preload"} FRAME_TITLE="$title" FRAME_APP="$name" \
-    Xwayland -displayfd 7 -geometry "$window" "$kind" >/dev/null 2>&1 9>&- &
+    FRAME_SCALE="$scale" \
+    Xwayland -displayfd 7 -geometry "$window" "$kind" "${more[@]}" >/dev/null 2>&1 9>&- &
   screen_pid=$!
   exec 7>&-
   for _ in {1..50}; do
@@ -391,7 +405,8 @@ case "${1:-choose}" in
   choose) cmd_choose ;;
   play) cmd_play alone ;;
   window)
-    window="640x480" # the fields and lists would be at the wrong place in any other size
+    window="${2:-640x480}"
+    [[ "$window" =~ ^[0-9]+x[0-9]+$ ]] || die "the size should look like 640x480"
     cmd_play alone
     ;;
   install) cmd_install "${2:-}" ;;
